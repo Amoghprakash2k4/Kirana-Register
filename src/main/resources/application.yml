@@ -1,0 +1,101 @@
+spring:
+  application:
+    name: kirana-register-service
+
+  # ===============================
+  # DATA Configuration (Redis & Mongo)
+  # ===============================
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      database: 0
+      timeout: 6000ms
+
+    mongodb:
+      uri: mongodb://localhost:27017/kirana
+      auto-index-creation: true
+
+  # ===============================
+  # PostgreSQL Configuration
+  # ===============================
+  datasource:
+    url: jdbc:postgresql://localhost:5332/kiranaregister
+    username: postgres
+    password: password
+    driver-class-name: org.postgresql.Driver
+
+  # ===============================
+  # JPA / Hibernate Configuration
+  # ===============================
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+
+  # ===============================
+  # Kafka Configuration
+  # ===============================
+  kafka:
+    bootstrap-servers: localhost:9092
+
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+
+    consumer:
+      group-id: report-consumers
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        spring.json.trusted.packages: >
+          com.kirana.kiranaregister.Reporting.kafka,
+          com.kirana.kiranaregister.report.models
+        spring.json.value.default.type: com.kirana.kiranaregister.report.models.ReportRequestEvent
+
+    listener:
+      missing-topics-fatal: false
+
+# ===============================
+# Actuator / Prometheus Configuration
+# ===============================
+management:
+  endpoints:
+    web:
+      exposure:
+        include: "*"
+  endpoint:
+    health:
+      show-details: always
+  metrics:
+    tags:
+      application: kirana-register-service
+
+# ===============================
+# Logging Configuration
+# ===============================
+logging:
+  level:
+    com.kirana.kiranaregister: DEBUG
+    org.springframework.security: DEBUG
+    org.springframework.data.mongodb.core.MongoTemplate: DEBUG
+
+  # For Logstash (used by logback-spring.xml)
+  logstash:
+    host: localhost
+    port: 5000
+  spring:
+    redis:
+      host: localhost
+      port: 6379
+
+  management:
+    endpoints:
+      web:
+        exposure:
+          include: health,info,metrics

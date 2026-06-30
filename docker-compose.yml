@@ -1,0 +1,89 @@
+version: "3.8"
+
+services:
+  # ============================
+  # ELK STACK
+  # ============================
+
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:7.17.10
+    container_name: kirana_elastic
+    environment:
+      - discovery.type=single-node
+      - ES_JAVA_OPTS=-Xms512m -Xmx512m
+    ports:
+      - "9200:9200"
+    volumes:
+      - esdata:/usr/share/elasticsearch/data
+
+  logstash:
+    image: docker.elastic.co/logstash/logstash:7.17.10
+    container_name: kirana_logstash
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./logstash-config/logstash.conf:/usr/share/logstash/pipeline/logstash.conf
+    depends_on:
+      - elasticsearch
+
+  kibana:
+    image: docker.elastic.co/kibana/kibana:7.17.10
+    container_name: kirana_kibana
+    ports:
+      - "5601:5601"
+    depends_on:
+      - elasticsearch
+
+  # ============================
+  # PROMETHEUS
+  # ============================
+
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: kirana_prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+
+  # ============================
+  # GRAFANA
+  # ============================
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: kirana_grafana
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+    depends_on:
+      - prometheus
+
+  # ============================
+  # APPLICATION DATABASES
+  # ============================
+
+  postgres:
+    image: postgres:16
+    container_name: postgres-spring-boot
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=password
+      - POSTGRES_DB=kiranaregister
+    ports:
+      - "5332:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  redis:
+    image: redis:latest
+    container_name: kirana_redis
+    ports:
+      - "6379:6379"
+
+volumes:
+  esdata:
+  pgdata:
